@@ -232,7 +232,7 @@ function render(){
     return `<tr class="${c.w[i]?'':'off'}"><td><b>${esc(m.name)}</b></td><td class="num">${fmt(+m.fte||0)}<div class="share">${Math.round((+m.fte||0)*36)} uur</div></td>
     <td><div class="av"><span class="seg w" role="group" aria-label="Beschikbaarheid ${esc(m.name)}">
       <button class="w" data-av="${m.id}" data-v="100" aria-pressed="${st==='full'}">Volledig</button><button class="w" data-av="${m.id}" data-v="50" aria-pressed="${st==='part'}">Deels</button><button class="w" data-av="${m.id}" data-v="0" aria-pressed="${st==='off'}">Afwezig</button></span>
-      ${st==='part'?`<select class="w pc" id="p-${m.id}" data-pct="${m.id}" aria-label="Percentage beschikbaar ${esc(m.name)}">${[...new Set([...PCTS,p])].sort((x,y)=>x-y).map(v=>`<option value="${v}"${v===p?' selected':''}>${v}% beschikbaar</option>`).join('')}</select>`:''}</div></td>
+      ${st==='part'?`<select class="w pc" id="p-${m.id}" data-pct="${m.id}" aria-label="Percentage beschikbaar ${esc(m.name)}">${[...new Set([...PCTS,p])].sort((x,y)=>x-y).map(v=>`<option value="${v}"${v===p?' selected':''}>${v}% beschikbaar · ${100-v}% afwezig</option>`).join('')}</select>`:''}</div></td>
     <td>${st==='full'?'':`<select class="w rs" id="r-${m.id}" data-reason="${m.id}" aria-label="Reden afwezigheid ${esc(m.name)}"><option value="">Kies reden</option>${REASONS.map(x=>`<option${x===reason[m.id]?' selected':''}>${x}</option>`).join('')}</select>`}</td>
     <td>${st==='full'?'':`<input type="text" class="w rn" id="rn-${m.id}" data-rnote="${m.id}" maxlength="120" placeholder="Bijv. week 47 en 48" value="${esc(rnote[m.id])}" aria-label="Toelichting afwezigheid ${esc(m.name)}">`}</td>
     ${(()=>{const l=c.lost[i],x=c.extra[i];
