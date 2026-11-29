@@ -28,7 +28,7 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;border:2px solid var(--ink);background:var(--bg);padding:0 14px;cursor:pointer;font-weight:600}
 button:hover{background:var(--soft)}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-select,input[type=text],input[type=password],input[type=number]{min-height:44px;border:1px solid var(--hair);background:var(--bg);padding:0 10px;border-radius:0}
+select,input[type=text],input[type=number]{min-height:44px;border:1px solid var(--hair);background:var(--bg);padding:0 10px;border-radius:0}
 input[type=number]{width:5.2em;text-align:right}
 label.inl{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 .sum{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:8px 40px;align-items:end;margin-top:28px}
@@ -89,28 +89,10 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .scroll{overflow-x:auto}
 @media(max-width:600px){.sum{grid-template-columns:1fr}.bar{height:40px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.nav b{min-width:0}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:background .25s}}
-body.locked>.band:not(#login){display:none}
-.login{max-width:28em;margin:12vh auto 0}
-.login form{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.login input{flex:1 1 14em}
-#who{font-size:14px;color:var(--mute)}
 </style>
-<script>
-/* Supabase-instellingen: Project Settings -> API. Leeg laten = opslaan via Claude of alleen in deze browser. */
-window.CP_CONFIG={
-  supabaseUrl:'https://pbceakpdfjubsiwdraib.supabase.co',      // bijv. 'https://abcdefgh.supabase.co'
-  supabaseAnonKey:'sb_publishable_i8uDA1Q14IEA6VLq4i7sQg_9oaS-us1',  // de 'anon public' of 'publishable' sleutel
-  teamEmail:'team@casesplanner.nl'         // e-mailadres van het gedeelde teamaccount, bijv. 'team@casesplanner.nl'
-};
-</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<section class="band" id="login" hidden><div class="wrap login">
-  <h1 class="rule">Casesplanner</h1>
-  <p>Vul het teamwachtwoord in. Je browser onthoudt het, dus dit hoeft maar één keer.</p>
-  <form id="lform"><input type="password" id="lpw" required autocomplete="current-password" placeholder="Wachtwoord" aria-label="Wachtwoord"><button type="submit">Openen</button></form>
-  <p class="note" id="lmsg" aria-live="polite"></p>
-</div></section>
 <section class="band"><div class="wrap">
   <div class="top rule">
     <h1>Casesplanner</h1>
@@ -128,7 +110,6 @@ window.CP_CONFIG={
     <label class="inl">Wie ben jij? <select id="me"></select></label>
     <label class="inl">Doel deze maand <input type="number" id="target" min="0" max="200" step="1" class="w"> cases</label>
     <span id="status"></span>
-    <span id="who"></span><button class="lnk" id="out" hidden>Uitloggen</button>
   </div>
 </div></section>
 
@@ -326,52 +307,9 @@ document.addEventListener('change',e=>{
   else if(d.fte){const m=team.members.find(x=>x.id===d.fte);m.fte=Math.max(0,Math.min(1.2,+t.value||0));render();saveTeam()}
 });
 
-// ---------- Supabase: zelfde interface als de Claude-database ----------
-const CFG=window.CP_CONFIG||{};
-const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-function sbAdapter(sb){
-  const T='cp_docs';
-  const toErr=e=>{const x=new Error(e.message||'fout');x.code=(e.code==='42501'||/row-level security/i.test(e.message||''))?'invalid_argument':e.code;return x};
-  const watch=(key,filter,load)=>{let alive=true,tm;const run=()=>{clearTimeout(tm);tm=setTimeout(()=>alive&&load(),80)};load();
-    const ch=sb.channel(key+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:T,filter},run).subscribe(st=>{if(st==='SUBSCRIBED')run()});
-    return()=>{alive=false;sb.removeChannel(ch)}};
-  return{
-    doc(path){return{
-      set(body){const col=path.split('/')[0];return sb.from(T).upsert({path,col,month:body.month??null,data:body,updated_at:new Date().toISOString()}).then(({error})=>{if(error)throw toErr(error)})},
-      onSnapshot(cb,err){const col=path.split('/')[0];return watch('d',`col=eq.${col}`,()=>sb.from(T).select('data').eq('path',path).maybeSingle().then(({data,error})=>{if(error)return err&&err(error);cb({exists:!!data,data:()=>data&&data.data})}))}
-    }},
-    collection(col){return{where(_f,_op,month){return{
-      onSnapshot(cb,err){return watch('c',`month=eq.${month}`,()=>sb.from(T).select('data').eq('col',col).eq('month',month).then(({data,error})=>{if(error)return err&&err(error);cb({metadata:{fromCache:false},docs:(data||[]).map(r=>({data:()=>r.data}))})}))}
-    }}}}
-  };
-}
-async function supabaseLogin(){
-  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
-  const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
-  let {data:{session}}=await sb.auth.getSession();
-  if(!session){
-    document.body.classList.add('locked');$('login').hidden=false;
-    session=await new Promise(res=>{
-      sb.auth.onAuthStateChange((_e,s)=>{if(s)res(s)});
-      $('lform').addEventListener('submit',async e=>{e.preventDefault();const password=$('lpw').value;if(!password)return;
-        $('lmsg').textContent='Bezig…';
-        const {error}=await sb.auth.signInWithPassword({email:CFG.teamEmail,password});
-        if(error){$('lmsg').textContent='Wachtwoord klopt niet.';$('lpw').select()}else $('lmsg').textContent=''});
-    });
-    document.body.classList.remove('locked');$('login').hidden=true;
-  }
-  $('out').hidden=false;
-  $('out').onclick=async()=>{await sb.auth.signOut();location.reload()};
-  return sbAdapter(sb);
-}
-
 render();
 (async()=>{
-  if(CFG.supabaseUrl&&CFG.supabaseAnonKey&&CFG.teamEmail){
-    try{db=await supabaseLogin()}catch(e){db=null;status('Verbinding met de database mislukt')}
-  }else{
-    try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
-  }
+  try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
   if(!db){local=ls.get('cp-local')||{};if(local.team&&local.team.main)team=local.team.main;subMonth();return}
   db.doc('team/main').onSnapshot(s=>{if(s.exists){const v=s.data();team={...DEF,...structuredClone(v)};if(!Array.isArray(team.members))team.members=structuredClone(DEF.members)}render()},()=>status('Team kon niet geladen worden'));
   subMonth();
