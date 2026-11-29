@@ -38,7 +38,18 @@ label.inl{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 .bar i{background:var(--soft);border:1px solid var(--hair)}
 .bar i.d{background:var(--ink);border-color:var(--ink)}
 .bar i.p{background:repeating-linear-gradient(-45deg,transparent 0 4px,color-mix(in srgb,var(--red) 35%,transparent) 4px 6px);border:2px solid var(--red)}
-.sum{grid-template-columns:minmax(0,auto) minmax(0,auto) minmax(0,1fr)}
+.kpi{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end}
+.k span{display:block;font-stretch:125%;font-weight:800;font-size:clamp(56px,9vw,120px);line-height:.85;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.k small{display:block;font-size:15px;font-weight:600;color:var(--mute);margin-top:10px}
+.k.t span{color:var(--red)}.k.t{border-left:6px solid var(--red);padding-left:14px}.k.t.z span{color:var(--mute)}.k.t.z{border-color:var(--hair)}
+.bar i.x{background:var(--ink);border:2px solid var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;background:var(--soft);border:1px solid var(--hair)}
+.legend i.d{background:var(--ink);border-color:var(--ink)}.legend i.x{background:var(--ink);border:2px solid var(--red)}
+.legend i.p{background:repeating-linear-gradient(-45deg,transparent 0 3px,color-mix(in srgb,var(--red) 35%,transparent) 3px 5px);border:2px solid var(--red)}
+.tsub{margin:8px 0 0;font-size:14px;color:var(--mute)}.tsub b{color:var(--ink);font-weight:600}
+td.ex{font-weight:800;color:var(--red)}
+.tag.ex{color:var(--red);border-color:var(--red)}.case.d .tag.ex{color:#ff6b84;border-color:#ff6b84}
 .pool{font-stretch:125%;font-weight:800;font-size:clamp(56px,8vw,104px);line-height:.85;letter-spacing:-.02em;color:var(--red);border-left:6px solid var(--red);padding-left:16px}
 .pool.z{color:var(--mute);border-color:var(--hair)}
 .pool small{display:block;font-size:15px;font-weight:600;letter-spacing:0;font-stretch:100%;color:var(--mute);margin-top:10px;max-width:15em;line-height:1.35}
@@ -123,9 +134,14 @@ window.CP_CONFIG={
     </div>
   </div>
   <div class="sum">
-    <div class="big" id="open">–<small>cases nog op te pakken</small></div>
-    <div class="pool z" id="pool">0<small id="poolsub">door afwezigheid</small></div>
-    <div><div class="bar" id="bar" style="--n:28"></div><div class="facts" id="facts"></div></div>
+    <div class="kpi">
+      <div class="k"><span id="kT">–</span><small>doel</small></div>
+      <div class="k"><span id="kV">–</span><small>verwacht</small></div>
+      <div class="k t" id="kTw"><span id="kS">–</span><small>tekort door afwezigheid</small></div>
+    </div>
+    <div><div class="bar" id="bar" style="--n:28"></div>
+      <div class="legend"><span><i class="d"></i>gedaan</span><span><i></i>nog te doen</span><span><i class="x"></i>extra uit tekort</span><span><i class="p"></i>tekort</span></div>
+      <div class="facts" id="facts"></div><p class="tsub" id="tsub"></p></div>
   </div>
   <div id="warn"></div>
   <div class="who">
@@ -138,11 +154,8 @@ window.CP_CONFIG={
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2 class="rule">Beschikbaarheid en verdeling</h2>
-  <div class="mode">
-    <label class="inl" id="pkwrap">Extra naar <select class="w" id="pickup"><option value="full">alleen wie volledig beschikbaar is</option><option value="all">iedereen die beschikbaar is (naar verhouding)</option></select></label>
-  </div>
-  <p class="note" id="mnote"></p>
-  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Medewerker</th><th class="num">FTE</th><th>Beschikbaar</th><th>Afwezigheid</th><th>Toelichting</th><th class="num">Door afwezigheid</th><th class="num">Aandeel</th><th class="num">Gedaan</th><th class="num">Nog</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="note">Aandeel = doel × FTE ÷ totale FTE, naar rato van je beschikbaarheid. Wat afwezigen niet kunnen doen, wordt niet herverdeeld maar telt als tekort. Doe je meer cases dan je aandeel, dan tellen die automatisch als extra uit het tekort.</p>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Medewerker</th><th class="num">FTE</th><th>Beschikbaar</th><th>Afwezigheid</th><th>Toelichting</th><th class="num">Door afwezigheid</th><th class="num">Aandeel</th><th class="num">Gedaan</th><th class="num">Extra uit tekort</th><th class="num">Nog</th></tr></thead><tbody id="rows"></tbody></table></div>
   <details id="edit"><summary>Team bewerken (namen en FTE)</summary><div id="edrows"></div><p><button id="add" class="w">Medewerker toevoegen</button></p></details>
 </div></section>
 
@@ -178,8 +191,6 @@ let abs={},rnote={};
 
 function lr(vals,total){const f=vals.map(v=>Math.floor(v+1e-9));let r=total-f.reduce((a,b)=>a+b,0);vals.map((v,i)=>[v-f[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(r>0){f[i]++;r--}});return f}
 
-const mode=()=>'verdeel';
-const pickup=()=>team.pickup||'full';
 const sum=a=>a.reduce((x,y)=>x+y,0);
 
 function calc(){
@@ -187,40 +198,25 @@ function calc(){
   const fte=ms.map(m=>Math.max(0,+m.fte||0)),F=sum(fte);
   const pc=ms.map(m=>pct(m.id)/100);
   const w=fte.map((f,i)=>f*pc[i]),W=sum(w);
-  // Aandeel als iedereen er volledig zou zijn, gesplitst in eigen deel en deel dat door afwezigheid vrijvalt
+  // Aandeel als iedereen er volledig zou zijn, gesplitst in eigen deel en deel dat door afwezigheid niet gedaan kan worden
   const base=fte.map(f=>F?T*f/F:0);
   const ownRaw=base.map((b,i)=>b*pc[i]);
   const lostRaw=base.map((b,i)=>b-ownRaw[i]);
-  const split=F?lr([...ownRaw,sum(lostRaw)],T):[...Z,0];
+  const split=F?lr([...ownRaw,sum(lostRaw)],T):[...Z,T];
   const own=split.slice(0,n),P=split[n];
   const lost=P?lr(lostRaw,P):Z;
   const list=Object.values(cases).filter(c=>c.done&&c.nr<=T);
-  const done=ms.map(m=>list.filter(c=>c.by===m.id).length);
-  const donePool=ms.map(m=>list.filter(c=>c.by===m.id&&c.pool).length);
-  const doneTot=list.length,open=Math.max(0,T-doneTot);
-  const poolDone=list.filter(c=>c.pool).length;
   const unassigned=list.filter(c=>!ms.some(m=>m.id===c.by)).length;
-  const M=mode();
-  let raw,quota,extra=Z,nog,poolOpen=0,noRecip=false;
-  if(M==='verdeel'){
-    let rw=pickup()==='full'?fte.map((f,i)=>pc[i]>=1?f:0):w;
-    if(P&&!sum(rw)){rw=w;noRecip=true}
-    const RW=sum(rw);
-    const exRaw=rw.map(x=>RW?P*x/RW:0);
-    raw=ownRaw.map((o,i)=>o+exRaw[i]);
-    quota=sum(raw)>0?lr(raw,Math.round(sum(raw))):Z;
-    extra=quota.map((q,i)=>Math.max(0,q-own[i]));
-    const need=raw.map((r,i)=>Math.max(0,r-done[i])),N=sum(need);
-    nog=N?lr(need.map(x=>open*x/N),open):Z;
-  }else{
-    raw=ownRaw;quota=own;
-    poolOpen=Math.min(open,Math.max(0,P-poolDone));
-    const ownOpen=open-poolOpen;
-    const need=raw.map((r,i)=>Math.max(0,r-(done[i]-donePool[i]))),N=sum(need);
-    nog=N?lr(need.map(x=>ownOpen*x/N),ownOpen):Z;
-  }
+  // Per medewerker: cases boven het eigen aandeel tellen als extra uit tekort (op volgorde van datum)
+  const extraNr=new Set();
+  const done=ms.map((m,i)=>{const mine=list.filter(c=>c.by===m.id).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.at||0)-(b.at||0)||a.nr-b.nr);
+    mine.slice(own[i]).forEach(c=>extraNr.add(c.nr));return mine.length});
+  const extra=done.map((d,i)=>Math.max(0,d-own[i]));
+  const nog=done.map((d,i)=>Math.max(0,own[i]-d));
+  const doneTot=list.length,extraTot=sum(extra);
+  const short=Math.max(0,P-extraTot),expected=T-short;
   const avn=ms.filter((m,i)=>w[i]>0).length;
-  return{T,w,W,raw,quota,done,donePool,doneTot,open,nog,unassigned,avn,M,P,lost,extra,poolDone,poolOpen,noRecip};
+  return{T,w,W,raw:ownRaw,quota:own,done,doneTot,nog,unassigned,avn,P,lost,extra,extraTot,extraNr,short,expected};
 }
 
 function render(){
@@ -228,24 +224,20 @@ function render(){
   const c=calc(),ms=team.members;
   const [y,mm]=month.split('-');
   $('mlabel').textContent=MN[+mm-1]+' '+y;
-  $('open').firstChild.nodeValue=c.open;
+  $('kT').textContent=c.T;$('kV').textContent=c.expected;$('kS').textContent=c.short;
+  $('kTw').classList.toggle('z',!c.short);
   const bar=$('bar');bar.style.setProperty('--n',Math.max(1,c.T));
-  bar.innerHTML=Array.from({length:c.T},(_,i)=>`<i class="${i<c.doneTot?'d':i>=c.T-c.poolOpen?'p':''}"></i>`).join('');
-  const who=ms.map((m,i)=>c.lost[i]?`${esc(m.name)} ${c.lost[i]}`:'').filter(Boolean).join(' · ');
-  const pl=$('pool');
-  pl.classList.toggle('z',!(c.M==='apart'?c.poolOpen:c.P));
-  pl.firstChild.nodeValue=c.M==='apart'?c.poolOpen:c.P;
-  $('poolsub').innerHTML=c.M==='apart'
-    ?`door afwezigheid, nog in de stapel${c.P?` <br>(${c.poolDone} van ${c.P} opgepakt)`:''}${who?`<br><b>${who}</b>`:''}`
-    :c.P?`door afwezigheid, verdeeld over het team${who?`<br><b>${who}</b>`:''}`:'door afwezigheid: iedereen is er';
-  $('pickup').value=pickup();
-  $('mnote').textContent=c.M==='apart'
-    ?'Aandeel = doel × FTE ÷ totale FTE, naar rato van je beschikbaarheid. Wat afwezigen niet kunnen doen, gaat naar de stapel. Iedereen kan daaruit pakken: vink bij de case "Uit de stapel" aan. "Nog" gaat alleen over je eigen aandeel.'
-    :'Cases die afwezigen niet kunnen doen, zijn verdeeld over '+(pickup()==='full'&&!c.noRecip?'wie volledig beschikbaar is, naar FTE':'iedereen die beschikbaar is, naar FTE × beschikbaarheid')+'. Aandeel = eigen deel + extra. "Nog" verdeelt de openstaande cases over wie zijn aandeel nog niet heeft gehaald.';
-  $('facts').innerHTML=`<span><b>${c.doneTot}</b> van <b>${c.T}</b> opgepakt</span><span><b>${c.avn}</b> van ${ms.length} beschikbaar</span><span>capaciteit <b>${fmt(c.W)}</b> FTE</span>`;
+  const nNorm=Math.min(c.doneTot-c.extraTot,c.T-c.P),nGrey=Math.max(0,c.T-c.P-nNorm),nX=Math.min(c.extraTot,c.P);
+  const cells=[...Array(nNorm).fill('d'),...Array(nGrey).fill(''),...Array(nX).fill('x'),...Array(Math.max(0,c.T-nNorm-nGrey-nX)).fill('p')];
+  bar.innerHTML=cells.map(k=>`<i class="${k}"></i>`).join('');
+  const lostTxt=ms.map((m,i)=>{if(!c.lost[i])return'';const rs=[...new Set((abs[m.id]||[]).map(x=>x.r).filter(Boolean))].join(', ');return `${esc(m.name)} ${c.lost[i]}${rs?` (${esc(rs)})`:''}`}).filter(Boolean).join(' · ');
+  const exTxt=ms.map((m,i)=>c.extra[i]?`${esc(m.name)} ${c.extra[i]}`:'').filter(Boolean).join(' · ');
+  $('tsub').innerHTML=c.P
+    ?`Door afwezigheid niet op te pakken: <b>${c.P}</b>${lostTxt?` — ${lostTxt}`:''}.${c.extraTot?`<br>Extra opgepakt uit het tekort: <b>${c.extraTot}</b> — ${exTxt}.`:' Nog niemand heeft extra opgepakt.'}`
+    :'Niemand afwezig: geen tekort.';
+  $('facts').innerHTML=`<span><b>${c.doneTot}</b> van <b>${c.T}</b> opgepakt</span><span><b>${sum(c.nog)}</b> nog binnen de aandelen</span><span><b>${c.avn}</b> van ${ms.length} beschikbaar</span><span>capaciteit <b>${fmt(c.W)}</b> FTE</span>`;
   let w='';
   if(!c.W&&c.T)w+=`<div class="warn"><b>Niemand beschikbaar.</b> Zet bij minstens één medewerker beschikbaarheid aan om de cases te verdelen.</div>`;
-  if(c.noRecip)w+=`<div class="warn"><b>Niemand is volledig beschikbaar.</b> De cases van afwezigen zijn daarom verdeeld over iedereen die deels beschikbaar is.</div>`;
   if(c.unassigned)w+=`<div class="warn">${c.unassigned} afgevinkte case${c.unassigned>1?'s':''} zonder naam: ze tellen mee in het totaal, maar niet bij een medewerker.</div>`;
   if(local)w+=`<div class="warn">Opslaan lukt nu alleen in deze browser; je collega's zien je wijzigingen niet.</div>`;
   if(ro)w+=`<div class="warn">Je kunt dit bord bekijken maar niet wijzigen.${roMsg?` <span class="note">(Supabase: ${esc(roMsg)})</span>`:''}</div>`;
@@ -260,18 +252,16 @@ function render(){
       ${over?`<div class="share" style="color:var(--red)">Samen meer dan 100%; telt als hele maand afwezig.</div>`:''}
       ${absSum(m.id)<100?`<button class="lnk w" data-addab="${m.id}">+ afwezigheid</button>`:''}</div></td>
     <td>${it.length?`<input type="text" class="w rn" id="rn-${m.id}" data-rnote="${m.id}" maxlength="120" placeholder="Bijv. week 47 en 48" value="${esc(rnote[m.id])}" aria-label="Toelichting afwezigheid ${esc(m.name)}">`:''}</td>
-    ${(()=>{const l=c.lost[i],x=c.extra[i];
-      if(c.M==='verdeel'&&x)return `<td class="num dx plus">+${x}<div class="share">extra</div></td>`;
-      if(l)return `<td class="num dx min">−${l}<div class="share">${c.M==='apart'?'naar stapel':'overgedragen'}</div></td>`;
-      return `<td class="num dx"></td>`})()}
-    <td class="num">${c.quota[i]}<div class="share">${fmt(c.raw[i])}</div></td><td class="num">${c.done[i]}</td><td class="num nog${c.nog[i]?'':' z'}">${c.nog[i]}</td></tr>`}).join('');
+    <td class="num dx${c.lost[i]?' min':''}">${c.lost[i]?`−${c.lost[i]}<div class="share">niet op te pakken</div>`:''}</td>
+    <td class="num">${c.quota[i]}<div class="share">${fmt(c.raw[i])}</div></td><td class="num">${c.done[i]}</td>
+    <td class="num ex">${c.extra[i]?`+${c.extra[i]}`:''}</td><td class="num nog${c.nog[i]?'':' z'}">${c.nog[i]}</td></tr>`}).join('');
   const opts=by=>`<option value="">Door wie?</option>`+ms.map(m=>`<option value="${m.id}"${m.id===by?' selected':''}>${esc(m.name)}</option>`).join('');
   $('cases').innerHTML=Array.from({length:c.T},(_,k)=>{const n=k+1,cs=cases[n]||{};
     return `<div class="case${cs.done?' d':''}"><label class="chk"><span>${n}</span><input type="checkbox" class="w" id="c-${n}" data-case="${n}"${cs.done?' checked':''} aria-label="Case ${n} opgepakt"></label>
     <select class="w" id="b-${n}" data-by="${n}" aria-label="Opgepakt door">${opts(cs.by)}</select>
     <input type="text" class="w" id="n-${n}" data-note="${n}" placeholder="Casusnummer" value="${esc(cs.note)}" aria-label="Casusnummer case ${n}">
     <input type="date" class="w" id="dt-${n}" data-date="${n}" value="${esc(cs.date)}" aria-label="Datum case ${n}">
-    </div>`}).join('');
+    ${cs.done&&c.extraNr.has(n)?`<span class="tag ex">extra uit tekort</span>`:''}</div>`}).join('');
   $('edrows').innerHTML=ms.map(m=>`<div class="ed"><input type="text" class="w" id="en-${m.id}" data-name="${m.id}" value="${esc(m.name)}" aria-label="Naam"><label class="inl">FTE <input type="number" class="w" id="ef-${m.id}" data-fte="${m.id}" min="0" max="1.2" step="0.01" value="${m.fte}"></label><button class="lnk w" data-del="${m.id}">Verwijder</button></div>`).join('');
   document.body.classList.toggle('ro',ro);
   if(fid){const e=$(fid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(x){}}}
@@ -317,7 +307,6 @@ document.addEventListener('change',e=>{
   if(t.id==='me'){me=t.value;ls.set('cp-me',me);return}
   if(ro)return;
   if(t.id==='target'){const v=Math.max(0,Math.min(200,Math.round(+t.value||0)));team.targets={...team.targets,[month]:v};render();saveTeam()}
-  else if(t.id==='pickup'){team.pickup=t.value==='all'?'all':'full';render();saveTeam()}
   else if(d.pool){const n=+d.pool;setCase(n,t.checked?{pool:true,done:true,by:cases[n]?.by||me,date:cases[n]?.date||new Date().toLocaleDateString('sv-SE')}:{pool:false})}
   else if(d.case){const n=+d.case;setCase(n,t.checked?{done:true,by:cases[n]?.by||me,date:cases[n]?.date||new Date().toLocaleDateString('sv-SE')}:{done:false})}
   else if(d.date){setCase(+d.date,{date:t.value})}
