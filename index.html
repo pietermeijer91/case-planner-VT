@@ -116,9 +116,6 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2 class="rule">Beschikbaarheid en verdeling</h2>
   <div class="mode">
-    <span class="seg" role="group" aria-label="Cases door afwezigheid">
-      <button class="w" data-mode="apart" id="md-apart">Apart zetten</button><button class="w" data-mode="verdeel" id="md-verdeel">Verdeel over de rest</button>
-    </span>
     <label class="inl" id="pkwrap">Extra naar <select class="w" id="pickup"><option value="full">alleen wie volledig beschikbaar is</option><option value="all">iedereen die beschikbaar is (naar verhouding)</option></select></label>
   </div>
   <p class="note" id="mnote"></p>
@@ -154,7 +151,7 @@ let reason={},rnote={};
 
 function lr(vals,total){const f=vals.map(v=>Math.floor(v+1e-9));let r=total-f.reduce((a,b)=>a+b,0);vals.map((v,i)=>[v-f[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(r>0){f[i]++;r--}});return f}
 
-const mode=()=>team.modes?.[month]||'apart';
+const mode=()=>'verdeel';
 const pickup=()=>team.pickup||'full';
 const sum=a=>a.reduce((x,y)=>x+y,0);
 
@@ -213,16 +210,15 @@ function render(){
   pl.firstChild.nodeValue=c.M==='apart'?c.poolOpen:c.P;
   $('poolsub').innerHTML=c.M==='apart'
     ?`door afwezigheid, nog in de stapel${c.P?` <br>(${c.poolDone} van ${c.P} opgepakt)`:''}${who?`<br><b>${who}</b>`:''}`
-    :`door afwezigheid, verdeeld over het team${who?`<br><b>${who}</b>`:''}`;
-  for(const k of ['apart','verdeel'])$('md-'+k).setAttribute('aria-pressed',c.M===k);
-  $('pkwrap').hidden=c.M!=='verdeel';$('pickup').value=pickup();
+    :c.P?`door afwezigheid, verdeeld over het team${who?`<br><b>${who}</b>`:''}`:'door afwezigheid: iedereen is er';
+  $('pickup').value=pickup();
   $('mnote').textContent=c.M==='apart'
     ?'Aandeel = doel × FTE ÷ totale FTE, naar rato van je beschikbaarheid. Wat afwezigen niet kunnen doen, gaat naar de stapel. Iedereen kan daaruit pakken: vink bij de case "Uit de stapel" aan. "Nog" gaat alleen over je eigen aandeel.'
-    :'De stapel is verdeeld over '+(pickup()==='full'&&!c.noRecip?'wie volledig beschikbaar is, naar FTE':'iedereen die beschikbaar is, naar FTE × beschikbaarheid')+'. Aandeel = eigen deel + extra. "Nog" verdeelt de openstaande cases over wie zijn aandeel nog niet heeft gehaald.';
+    :'Cases die afwezigen niet kunnen doen, zijn verdeeld over '+(pickup()==='full'&&!c.noRecip?'wie volledig beschikbaar is, naar FTE':'iedereen die beschikbaar is, naar FTE × beschikbaarheid')+'. Aandeel = eigen deel + extra. "Nog" verdeelt de openstaande cases over wie zijn aandeel nog niet heeft gehaald.';
   $('facts').innerHTML=`<span><b>${c.doneTot}</b> van <b>${c.T}</b> opgepakt</span><span><b>${c.avn}</b> van ${ms.length} beschikbaar</span><span>capaciteit <b>${fmt(c.W)}</b> FTE</span>`;
   let w='';
   if(!c.W&&c.T)w+=`<div class="warn"><b>Niemand beschikbaar.</b> Zet bij minstens één medewerker beschikbaarheid aan om de cases te verdelen.</div>`;
-  if(c.noRecip)w+=`<div class="warn"><b>Niemand is volledig beschikbaar.</b> De stapel is daarom verdeeld over iedereen die deels beschikbaar is.</div>`;
+  if(c.noRecip)w+=`<div class="warn"><b>Niemand is volledig beschikbaar.</b> De cases van afwezigen zijn daarom verdeeld over iedereen die deels beschikbaar is.</div>`;
   if(c.unassigned)w+=`<div class="warn">${c.unassigned} afgevinkte case${c.unassigned>1?'s':''} zonder naam: ze tellen mee in het totaal, maar niet bij een medewerker.</div>`;
   if(local)w+=`<div class="warn">Opslaan lukt nu alleen in deze browser; je collega's zien je wijzigingen niet.</div>`;
   if(ro)w+=`<div class="warn">Je kunt dit bord bekijken maar niet wijzigen.</div>`;
@@ -241,14 +237,14 @@ function render(){
       if(c.M==='verdeel'&&x)return `<td class="num dx plus">+${x}<div class="share">extra</div></td>`;
       if(l)return `<td class="num dx min">−${l}<div class="share">${c.M==='apart'?'naar stapel':'overgedragen'}</div></td>`;
       return `<td class="num dx"></td>`})()}
-    <td class="num">${c.quota[i]}<div class="share">${fmt(c.raw[i])}</div></td><td class="num">${c.done[i]}${c.donePool[i]?`<div class="share">${c.donePool[i]} uit stapel</div>`:''}</td><td class="num nog${c.nog[i]?'':' z'}">${c.nog[i]}</td></tr>`}).join('');
+    <td class="num">${c.quota[i]}<div class="share">${fmt(c.raw[i])}</div></td><td class="num">${c.done[i]}</td><td class="num nog${c.nog[i]?'':' z'}">${c.nog[i]}</td></tr>`}).join('');
   const opts=by=>`<option value="">Door wie?</option>`+ms.map(m=>`<option value="${m.id}"${m.id===by?' selected':''}>${esc(m.name)}</option>`).join('');
   $('cases').innerHTML=Array.from({length:c.T},(_,k)=>{const n=k+1,cs=cases[n]||{};
     return `<div class="case${cs.done?' d':''}"><label class="chk"><span>${n}</span><input type="checkbox" class="w" id="c-${n}" data-case="${n}"${cs.done?' checked':''} aria-label="Case ${n} opgepakt"></label>
     <select class="w" id="b-${n}" data-by="${n}" aria-label="Opgepakt door">${opts(cs.by)}</select>
     <input type="text" class="w" id="n-${n}" data-note="${n}" placeholder="Casusnummer" value="${esc(cs.note)}" aria-label="Casusnummer case ${n}">
     <input type="date" class="w" id="dt-${n}" data-date="${n}" value="${esc(cs.date)}" aria-label="Datum case ${n}">
-    ${c.M==='apart'&&(c.P||cs.pool)?`<label class="frp"><input type="checkbox" class="w" id="fp-${n}" data-pool="${n}"${cs.pool?' checked':''}> Uit de stapel</label>`:cs.pool?`<span class="tag">uit stapel</span>`:''}</div>`}).join('');
+    </div>`}).join('');
   $('edrows').innerHTML=ms.map(m=>`<div class="ed"><input type="text" class="w" id="en-${m.id}" data-name="${m.id}" value="${esc(m.name)}" aria-label="Naam"><label class="inl">FTE <input type="number" class="w" id="ef-${m.id}" data-fte="${m.id}" min="0" max="1.2" step="0.01" value="${m.fte}"></label><button class="lnk w" data-del="${m.id}">Verwijder</button></div>`).join('');
   document.body.classList.toggle('ro',ro);
   if(fid){const e=$(fid);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(x){}}}

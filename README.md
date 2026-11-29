@@ -1,6 +1,6 @@
 # Casesplanner
 
-Bord om de maandelijkse cases van het team te verdelen naar FTE en beschikbaarheid, met een aparte stapel en teller voor cases die door afwezigheid blijven liggen.
+Bord om de maandelijkse cases van het team te verdelen naar FTE en beschikbaarheid, met een teller voor cases die door afwezigheid naar collega's gaan.
 
 Eén bestand (`index.html`), gehost op GitHub Pages.
 
