@@ -38,26 +38,23 @@ label.inl{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 .bar i{background:var(--soft);border:1px solid var(--hair)}
 .bar i.d{background:var(--ink);border-color:var(--ink)}
 .bar i.p{background:repeating-linear-gradient(-45deg,transparent 0 4px,color-mix(in srgb,var(--red) 35%,transparent) 4px 6px);border:2px solid var(--red)}
-/* held: opgepakt van het doel, met haalbaar als streep */
-.hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-top:28px}
-.hn>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 18px}
-#hDone{font-stretch:125%;font-weight:800;font-size:clamp(110px,19vw,230px);line-height:.8;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.hof{font-stretch:125%;font-weight:800;font-size:clamp(40px,7vw,88px);line-height:1;color:var(--mute);font-variant-numeric:tabular-nums}
-.hof span{color:var(--ink)}
-.hn small,.hs small{display:block;font-size:16px;font-weight:600;color:var(--mute);margin-top:14px}.hn small b{color:var(--ink)}
-.hs{text-align:right}
-.hs{display:grid;justify-items:end;gap:6px}
-.hs .l{font-size:16px;font-weight:600;color:var(--mute);text-align:left}.hs .l b{display:block;font-stretch:125%;font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1;color:var(--ink)}
-.hs .p{font-stretch:125%;font-weight:800;font-size:clamp(44px,6vw,72px);line-height:1;font-variant-numeric:tabular-nums;text-align:right}
-.hs .r{font-size:16px;font-weight:600;color:var(--mute);text-align:right;white-space:nowrap}
-.hs .goal .p,.hs .goal b{color:var(--ink)}.hs>div{display:contents}
-.hs>div.sep{display:block;grid-column:1/-1;border-top:2px solid var(--hair);margin:2px 0}
-.hero+.bar{margin-top:24px;height:64px}
+/* kop: doel naast prognose eindstand, daaronder voortgang */
+.ends{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px;margin-top:28px}
+.ends span{display:block;font-stretch:125%;font-weight:800;font-size:clamp(84px,13vw,168px);line-height:.85;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ends small{display:block;font-size:16px;font-weight:600;color:var(--mute);margin-top:12px}
+.ends .g{border:6px solid var(--ink);padding:14px 22px 12px}
+.ends .arr{font-size:clamp(40px,6vw,72px);font-weight:800;color:var(--mute);padding-bottom:48px}
+.ends .pr.short span{color:var(--red)}
+.ends .gap{font-stretch:112%;font-weight:800;font-size:clamp(22px,3vw,32px);padding-bottom:44px;color:var(--red)}.ends .gap.ok{color:var(--ink)}
+.prog{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:28px;border-top:2px solid var(--ink);padding-top:14px}
+#hDone{font-stretch:125%;font-weight:800;font-size:clamp(44px,6vw,64px);line-height:1;font-variant-numeric:tabular-nums}
+.prog .pt{font-size:18px;color:var(--mute)}.prog .pt b{color:var(--ink)}
+.prog+.bar{margin-top:14px;height:56px}
 .bar i{position:relative}
 .bar i.end::after{content:'';position:absolute;right:-5px;top:-10px;bottom:-10px;width:4px;background:var(--ink)}
 .barlab{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;margin-top:12px;font-size:14px;font-weight:700}
-.barlab span{text-align:right;white-space:nowrap}.barlab span.m{color:var(--mute);font-weight:600}
-@media(max-width:600px){.hs{text-align:left;justify-items:start}.hero+.bar{height:44px}}
+.barlab span{text-align:right;white-space:nowrap}
+@media(max-width:600px){.ends{gap:8px 14px}.ends span{font-size:64px}.ends .g{border-width:4px;padding:10px 14px 8px}.ends .arr{font-size:32px;padding-bottom:34px}.ends .gap{flex-basis:100%;padding-bottom:0}.prog+.bar{height:40px}}
 .kpi{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end}
 .k span{display:block;font-stretch:125%;font-weight:800;font-size:clamp(56px,9vw,120px);line-height:.85;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .k small{display:block;font-size:15px;font-weight:600;color:var(--mute);margin-top:10px}
@@ -153,10 +150,13 @@ window.CP_CONFIG={
       <button id="prev" aria-label="Vorige maand">‹</button><b id="mlabel"></b><button id="next" aria-label="Volgende maand">›</button>
     </div>
   </div>
-  <div class="hero">
-    <div class="hn"><div><span id="hDone">0</span><span class="hof">van <span id="hExp">–</span></span></div><small>cases opgepakt van het doel</small></div>
-    <div class="hs" id="hs"></div>
+  <div class="ends">
+    <div class="g"><span id="gT">–</span><small>doel</small></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="pr" id="prw"><span id="gP">–</span><small>prognose eindstand</small></div>
+    <div class="gap" id="gGap"></div>
   </div>
+  <div class="prog"><span id="hDone">0</span><span class="pt" id="hProg"></span></div>
   <div class="bar" id="bar" style="--n:28"></div>
   <div class="barlab" id="barlab"></div>
   <div class="legend"><span><i class="d"></i>opgepakt</span><span><i class="x"></i>opgepakt extra uit tekort</span><span><i></i>nog te gaan</span><span><i class="p"></i>tekort door afwezigheid</span></div>
@@ -243,9 +243,12 @@ function render(){
   const c=calc(),ms=team.members;
   const [y,mm]=month.split('-');
   $('mlabel').textContent=MN[+mm-1]+' '+y;
-  const E=c.T-c.P,pctGoal=c.T?Math.round(100*c.doneTot/c.T):0,leftGoal=Math.max(0,c.T-c.doneTot);
-  $('hDone').textContent=c.doneTot;$('hExp').textContent=c.T;
-  $('hs').innerHTML=`<div class="goal"><span class="p">${pctGoal}%</span><span class="r">${leftGoal?`nog ${leftGoal} tot het doel`:'doel gehaald'}</span></div>`;
+  const E=c.T-c.P,prog=c.expected,pctGoal=c.T?Math.round(100*c.doneTot/c.T):0,leftGoal=Math.max(0,c.T-c.doneTot);
+  $('gT').textContent=c.T;$('gP').textContent=prog;
+  $('prw').classList.toggle('short',prog<c.T);
+  const gg=$('gGap');gg.classList.toggle('ok',prog>=c.T);gg.textContent=prog<c.T?`${c.T-prog} te kort`:'doel haalbaar ✓';
+  $('hDone').textContent=c.doneTot;
+  $('hProg').innerHTML=`opgepakt · nog <b>${leftGoal}</b> tot het doel · <b>${pctGoal}%</b>`;
   const bar=$('bar');bar.style.setProperty('--n',Math.max(1,c.T));
   // links: opgepakt binnen het haalbare; na de streep: extra uit tekort vult de rode vakjes
   const nX=Math.min(c.extraTot,c.P),nN=Math.min(c.doneTot-nX,E);
@@ -255,7 +258,7 @@ function render(){
   const lostTxt=ms.map((m,i)=>{if(!c.lost[i])return'';const rs=[...new Set((abs[m.id]||[]).map(x=>x.r).filter(Boolean))].join(', ');return `${esc(m.name)} ${c.lost[i]}${rs?` (${esc(rs)})`:''}`}).filter(Boolean).join(' · ');
   const exTxt=ms.map((m,i)=>c.extra[i]?`${esc(m.name)} ${c.extra[i]}`:'').filter(Boolean).join(' · ');
   $('tsub').innerHTML=c.P
-    ?`Haalbaar met de huidige bezetting: <b>${E}</b> — tekort door afwezigheid <b>${c.P}</b>${lostTxt?` (${lostTxt})`:''}.<br>${c.extraTot?`Extra opgepakt uit het tekort: <b>${c.extraTot}</b> (${exTxt}) — ${c.short?`nog <b>${c.short}</b> tekort`:'tekort helemaal ingehaald'}.`:'Nog niemand heeft extra uit het tekort opgepakt.'}`
+    ?`Prognose eindstand = haalbaar met de huidige bezetting (<b>${E}</b>) + extra opgepakt uit het tekort (<b>${Math.min(c.extraTot,c.P)}</b>). Tekort door afwezigheid: <b>${c.P}</b>${lostTxt?` (${lostTxt})`:''}.<br>${c.extraTot?`Extra opgepakt uit het tekort: <b>${c.extraTot}</b> (${exTxt}) — ${c.short?`nog <b>${c.short}</b> tekort`:'tekort helemaal ingehaald'}.`:'Nog niemand heeft extra uit het tekort opgepakt.'}`
     :`Iedereen beschikbaar: het doel van <b>${c.T}</b> is haalbaar.`;
   $('facts').innerHTML=`<span><b>${sum(c.nog)}</b> nog binnen de eigen aandelen</span><span><b>${c.avn}</b> van ${ms.length} beschikbaar</span><span>capaciteit <b>${fmt(c.W)}</b> FTE</span>`;
   let w='';
