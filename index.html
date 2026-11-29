@@ -298,7 +298,7 @@ function loadLocalMonth(){
 function subMonth(){
   if(local){loadLocalMonth();render();return}
   unA&&unA();unC&&unC();abs={};cases={};rnote={};render();
-  const t=setTimeout(()=>status('Gegevens nog niet bereikbaar; mogelijk niet actueel'),10000);
+  const t=setTimeout(()=>status('Gegevens laden duurt te lang; controleer de verbinding en of het SQL-script in Supabase is uitgevoerd'),10000);
   unA=db.collection('avail').where('month','==',month).onSnapshot(s=>{const o={},rn={};s.docs.forEach(d=>{const v=d.data();o[v.member]=toItems(v);rn[v.member]=v.rnote||''});abs=o;rnote=rn;if(!s.metadata.fromCache){clearTimeout(t);status('')}render()},e=>{clearTimeout(t);console.error(e);status('Beschikbaarheid kon niet geladen worden: '+(e&&e.message||e))});
   unC=db.collection('cases').where('month','==',month).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();o[v.nr]=v});cases=o;render()},e=>{console.error(e);status('Cases konden niet geladen worden: '+(e&&e.message||e))});
 }
@@ -349,24 +349,35 @@ function sbAdapter(sb){
     }}}}
   };
 }
+const withTimeout=(pr,ms,what)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error(what+' duurt te lang (geen antwoord na '+ms/1000+' s)')),ms))]);
+function step(t){status(t);const m=$('lmsg');if(m&&!$('login').hidden)m.textContent=t}
 async function supabaseLogin(){
-  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+  step('Supabase laden…');
+  await withTimeout(loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'),15000,'Supabase laden');
   if(!window.supabase||!window.supabase.createClient)throw new Error('Supabase-bibliotheek niet gevonden na laden');
-  const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
-  let {data:{session}}=await sb.auth.getSession();
+  // lock: eigen (lege) vergrendeling; de standaard navigator.locks kan in sommige browsers blijven hangen
+  const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'cp-auth',lock:async(_n,_t,fn)=>await fn()}});
+  step('Sessie controleren…');
+  let {data:{session}}=await withTimeout(sb.auth.getSession(),10000,'Sessie controleren');
   if(!session){
-    document.body.classList.add('locked');$('login').hidden=false;
+    status('');document.body.classList.add('locked');$('login').hidden=false;$('lpw').focus();
     session=await new Promise(res=>{
-      sb.auth.onAuthStateChange((_e,s)=>{if(s)res(s)});
       $('lform').addEventListener('submit',async e=>{e.preventDefault();const password=$('lpw').value;if(!password)return;
-        $('lmsg').textContent='Bezig…';
-        const {error}=await sb.auth.signInWithPassword({email:CFG.teamEmail,password});
-        if(error){$('lmsg').textContent=/invalid login/i.test(error.message||'')?'Wachtwoord klopt niet.':/not confirmed/i.test(error.message||'')?'Het teamaccount is nog niet bevestigd (vink Auto Confirm aan in Supabase).':'Inloggen mislukt: '+(error.message||error);$('lpw').select()}else $('lmsg').textContent=''});
+        $('lmsg').textContent='Inloggen…';$('lform').querySelector('button').disabled=true;
+        try{
+          const {data,error}=await withTimeout(sb.auth.signInWithPassword({email:CFG.teamEmail,password}),15000,'Inloggen');
+          if(error){$('lmsg').textContent=/invalid login/i.test(error.message||'')?'Wachtwoord klopt niet.':/not confirmed/i.test(error.message||'')?'Het teamaccount is nog niet bevestigd (vink Auto Confirm aan in Supabase).':'Inloggen mislukt: '+(error.message||error);$('lpw').select()}
+          else if(data&&data.session){$('lmsg').textContent='';res(data.session)}
+          else{const g=await withTimeout(sb.auth.getSession(),10000,'Sessie ophalen');if(g.data&&g.data.session){$('lmsg').textContent='';res(g.data.session)}else $('lmsg').textContent='Inloggen mislukt: geen sessie ontvangen.'}
+        }catch(x){$('lmsg').textContent='Inloggen mislukt: '+(x.message||x)}
+        $('lform').querySelector('button').disabled=false;
+      });
     });
     document.body.classList.remove('locked');$('login').hidden=true;
   }
+  step('Gegevens laden…');
   $('out').hidden=false;
-  $('out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+  $('out').onclick=async()=>{try{await withTimeout(sb.auth.signOut(),5000,'Uitloggen')}catch(e){}try{localStorage.removeItem('cp-auth')}catch(e){}location.reload()};
   return sbAdapter(sb);
 }
 
