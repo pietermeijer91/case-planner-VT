@@ -48,6 +48,9 @@ label.inl{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 td.dx{font-weight:700}td.dx.min{color:var(--red)}td.dx.plus{color:var(--ink)}
 .frp{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:32px}
 .frp input{width:20px;height:20px;accent-color:var(--red)}
+.avp{font-weight:700;font-variant-numeric:tabular-nums}.avp.part{color:var(--red)}
+.abl{display:grid;gap:6px;justify-items:start;min-width:max-content}.abr{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}.abr select{width:auto;padding:0 6px}
+@media(max-width:1180px){.abr{flex-wrap:wrap}.abl{min-width:0}.abr select{max-width:100%}}
 .tag{font-size:12px;font-weight:700;border:1px solid currentColor;padding:1px 6px;justify-self:start}
 .facts{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:12px;color:var(--mute)}
 .facts b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -120,7 +123,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <label class="inl" id="pkwrap">Extra naar <select class="w" id="pickup"><option value="full">alleen wie volledig beschikbaar is</option><option value="all">iedereen die beschikbaar is (naar verhouding)</option></select></label>
   </div>
   <p class="note" id="mnote"></p>
-  <table class="stack" id="tbl"><thead><tr><th>Medewerker</th><th class="num">FTE</th><th>Beschikbaar</th><th>Reden afwezigheid</th><th>Toelichting</th><th class="num">Door afwezigheid</th><th class="num">Aandeel</th><th class="num">Gedaan</th><th class="num">Nog</th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Medewerker</th><th class="num">FTE</th><th>Beschikbaar</th><th>Afwezigheid</th><th>Toelichting</th><th class="num">Door afwezigheid</th><th class="num">Aandeel</th><th class="num">Gedaan</th><th class="num">Nog</th></tr></thead><tbody id="rows"></tbody></table></div>
   <details id="edit"><summary>Team bewerken (namen en FTE)</summary><div id="edrows"></div><p><button id="add" class="w">Medewerker toevoegen</button></p></details>
 </div></section>
 
@@ -146,10 +149,13 @@ let me=ls.get('cp-me')||'',unA=null,unC=null;
 const q={};
 const $=id=>document.getElementById(id);
 const target=()=>team.targets?.[month]??team.defaultTarget??28;
-const pct=id=>avail[id]??100;
-const PCTS=[10,20,25,30,40,50,60,70,75,80,90];
+const APCT=[5,10,15,20,25,30,40,50,60,70,75,80,90,100];
+const absSum=id=>(abs[id]||[]).reduce((t,x)=>t+(+x.a||0),0);
+const pct=id=>Math.max(0,100-absSum(id));
+// Oude opslag (pct + reason) omzetten naar regels per reden
+const toItems=v=>Array.isArray(v.items)?v.items.map(x=>({r:String(x.r||''),a:Math.max(0,Math.min(100,+x.a||0))})):(v.pct!=null&&v.pct<100?[{r:v.reason||'',a:100-v.pct}]:[]);
 const REASONS=['Vakantie','Verlof','Ziekte','Cursus/training','Andere werkzaamheden','Overig'];
-let reason={},rnote={};
+let abs={},rnote={};
 
 function lr(vals,total){const f=vals.map(v=>Math.floor(v+1e-9));let r=total-f.reduce((a,b)=>a+b,0);vals.map((v,i)=>[v-f[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(r>0){f[i]++;r--}});return f}
 
@@ -228,13 +234,13 @@ function render(){
   $('me').innerHTML=`<option value="">Kies je naam</option>`+ms.map(m=>`<option value="${m.id}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('');
   $('target').value=c.T;
   $('rows').innerHTML=ms.map((m,i)=>{
-    const p=pct(m.id),st=p>=100?'full':p<=0?'off':'part';
+    const p=pct(m.id),it=abs[m.id]||[],over=absSum(m.id)>100;
     return `<tr class="${c.w[i]?'':'off'}"><td><b>${esc(m.name)}</b></td><td class="num">${fmt(+m.fte||0)}<div class="share">${Math.round((+m.fte||0)*36)} uur</div></td>
-    <td><div class="av"><span class="seg w" role="group" aria-label="Beschikbaarheid ${esc(m.name)}">
-      <button class="w" data-av="${m.id}" data-v="100" aria-pressed="${st==='full'}">Volledig</button><button class="w" data-av="${m.id}" data-v="50" aria-pressed="${st==='part'}">Deels</button><button class="w" data-av="${m.id}" data-v="0" aria-pressed="${st==='off'}">Afwezig</button></span>
-      ${st==='part'?`<select class="w pc" id="p-${m.id}" data-pct="${m.id}" aria-label="Percentage beschikbaar ${esc(m.name)}">${[...new Set([...PCTS,p])].sort((x,y)=>x-y).map(v=>`<option value="${v}"${v===p?' selected':''}>${v}% beschikbaar · ${100-v}% afwezig</option>`).join('')}</select>`:''}</div></td>
-    <td>${st==='full'?'':`<select class="w rs" id="r-${m.id}" data-reason="${m.id}" aria-label="Reden afwezigheid ${esc(m.name)}"><option value="">Kies reden</option>${REASONS.map(x=>`<option${x===reason[m.id]?' selected':''}>${x}</option>`).join('')}</select>`}</td>
-    <td>${st==='full'?'':`<input type="text" class="w rn" id="rn-${m.id}" data-rnote="${m.id}" maxlength="120" placeholder="Bijv. week 47 en 48" value="${esc(rnote[m.id])}" aria-label="Toelichting afwezigheid ${esc(m.name)}">`}</td>
+    <td><span class="avp${p<100?' part':''}">${p}%</span><div class="share">${p>=100?'volledig':p<=0?'hele maand afwezig':(100-p)+'% afwezig'}</div></td>
+    <td><div class="abl">${it.map((x,k)=>`<div class="abr"><select class="w" id="ar-${m.id}-${k}" data-abr="${m.id}:${k}" aria-label="Reden ${k+1} ${esc(m.name)}"><option value="">Kies reden</option>${REASONS.map(r=>`<option${r===x.r?' selected':''}>${r}</option>`).join('')}</select><select class="w" id="aa-${m.id}-${k}" data-aba="${m.id}:${k}" aria-label="Percentage afwezig ${k+1} ${esc(m.name)}">${[...new Set([...APCT,x.a])].sort((u,v)=>u-v).map(v=>`<option value="${v}"${v===x.a?' selected':''}>${v}% afwezig</option>`).join('')}</select><button class="lnk w" data-delab="${m.id}:${k}" aria-label="Verwijder regel ${k+1} ${esc(m.name)}">✕</button></div>`).join('')}
+      ${over?`<div class="share" style="color:var(--red)">Samen meer dan 100%; telt als hele maand afwezig.</div>`:''}
+      ${absSum(m.id)<100?`<button class="lnk w" data-addab="${m.id}">+ afwezigheid</button>`:''}</div></td>
+    <td>${it.length?`<input type="text" class="w rn" id="rn-${m.id}" data-rnote="${m.id}" maxlength="120" placeholder="Bijv. week 47 en 48" value="${esc(rnote[m.id])}" aria-label="Toelichting afwezigheid ${esc(m.name)}">`:''}</td>
     ${(()=>{const l=c.lost[i],x=c.extra[i];
       if(c.M==='verdeel'&&x)return `<td class="num dx plus">+${x}<div class="share">extra</div></td>`;
       if(l)return `<td class="num dx min">−${l}<div class="share">${c.M==='apart'?'naar stapel':'overgedragen'}</div></td>`;
@@ -260,22 +266,21 @@ function write(path,body){
   });
 }
 const saveTeam=()=>write('team/main',structuredClone(team));
-const wAv=id=>write('avail/'+month+'_'+id,{month,member:id,pct:pct(id),reason:reason[id]||'',rnote:rnote[id]||''});
-function setAvail(id,p){avail[id]=p;if(p>=100){reason[id]='';rnote[id]=''}render();wAv(id)}
-function setReason(id,r){reason[id]=r;render();wAv(id)}
+const wAv=id=>{const it=abs[id]||[];write('avail/'+month+'_'+id,{month,member:id,pct:pct(id),items:it,reason:[...new Set(it.map(x=>x.r).filter(Boolean))].join(', '),rnote:rnote[id]||''})};
+function setAbs(id,it){abs[id]=it;if(!it.length)rnote[id]='';render();wAv(id)}
 function setRnote(id,t){rnote[id]=t;render();wAv(id)}
 function setCase(n,patch){const b={month,nr:n,done:false,by:'',note:'',date:'',...(cases[n]||{}),...patch,at:Date.now()};cases[n]=b;render();write('cases/'+month+'_'+n,b)}
 
 function loadLocalMonth(){
-  avail={};cases={};reason={};rnote={};
-  for(const v of Object.values(local.avail||{}))if(v.month===month){avail[v.member]=v.pct;reason[v.member]=v.reason||'';rnote[v.member]=v.rnote||''}
+  abs={};cases={};rnote={};
+  for(const v of Object.values(local.avail||{}))if(v.month===month){abs[v.member]=toItems(v);rnote[v.member]=v.rnote||''}
   for(const v of Object.values(local.cases||{}))if(v.month===month)cases[v.nr]=v;
 }
 function subMonth(){
   if(local){loadLocalMonth();render();return}
-  unA&&unA();unC&&unC();avail={};cases={};reason={};rnote={};render();
+  unA&&unA();unC&&unC();abs={};cases={};rnote={};render();
   const t=setTimeout(()=>status('Gegevens nog niet bereikbaar; mogelijk niet actueel'),10000);
-  unA=db.collection('avail').where('month','==',month).onSnapshot(s=>{const o={},rs={},rn={};s.docs.forEach(d=>{const v=d.data();o[v.member]=v.pct;rs[v.member]=v.reason||'';rn[v.member]=v.rnote||''});avail=o;reason=rs;rnote=rn;if(!s.metadata.fromCache){clearTimeout(t);status('')}render()},()=>{clearTimeout(t);status('Beschikbaarheid kon niet geladen worden')});
+  unA=db.collection('avail').where('month','==',month).onSnapshot(s=>{const o={},rn={};s.docs.forEach(d=>{const v=d.data();o[v.member]=toItems(v);rn[v.member]=v.rnote||''});abs=o;rnote=rn;if(!s.metadata.fromCache){clearTimeout(t);status('')}render()},()=>{clearTimeout(t);status('Beschikbaarheid kon niet geladen worden')});
   unC=db.collection('cases').where('month','==',month).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();o[v.nr]=v});cases=o;render()},()=>status('Cases konden niet geladen worden'));
 }
 
@@ -283,7 +288,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||ro)return;
   if(b.id==='prev'||b.id==='next'){month=shift(month,b.id==='prev'?-1:1);subMonth();return}
   if(b.dataset.mode){if(mode()!==b.dataset.mode){team.modes={...team.modes,[month]:b.dataset.mode};render();saveTeam()}return}
-  if(b.dataset.av){const v=+b.dataset.v,cur=pct(b.dataset.av);if(v===50&&cur>0&&cur<100)return;setAvail(b.dataset.av,v);return}
+  if(b.dataset.addab){const id=b.dataset.addab,left=100-absSum(id);if(left<=0)return;setAbs(id,[...(abs[id]||[]),{r:'',a:Math.min(left,25)}]);const k=abs[id].length-1;$('ar-'+id+'-'+k)?.focus();return}
+  if(b.dataset.delab){const [id,k]=b.dataset.delab.split(':');setAbs(id,(abs[id]||[]).filter((_,j)=>j!==+k));return}
   if(b.dataset.del){const m=team.members.find(x=>x.id===b.dataset.del);if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker?';return}team.members=team.members.filter(x=>x!==m);render();saveTeam();return}
   if(b.id==='add'){let i=team.members.length+1;while(team.members.some(m=>m.id==='m'+i))i++;team.members.push({id:'m'+i,name:'Nieuwe medewerker',fte:1});render();saveTeam();$('edit').open=true}
 });
@@ -294,10 +300,10 @@ document.addEventListener('change',e=>{
   if(t.id==='target'){const v=Math.max(0,Math.min(200,Math.round(+t.value||0)));team.targets={...team.targets,[month]:v};render();saveTeam()}
   else if(t.id==='pickup'){team.pickup=t.value==='all'?'all':'full';render();saveTeam()}
   else if(d.pool){const n=+d.pool;setCase(n,t.checked?{pool:true,done:true,by:cases[n]?.by||me,date:cases[n]?.date||new Date().toLocaleDateString('sv-SE')}:{pool:false})}
-  else if(d.pct){setAvail(d.pct,Math.max(5,Math.min(95,Math.round(+t.value||50))))}
   else if(d.case){const n=+d.case;setCase(n,t.checked?{done:true,by:cases[n]?.by||me,date:cases[n]?.date||new Date().toLocaleDateString('sv-SE')}:{done:false})}
   else if(d.date){setCase(+d.date,{date:t.value})}
-  else if(d.reason){setReason(d.reason,t.value)}
+  else if(d.abr){const [id,k]=d.abr.split(':');setAbs(id,(abs[id]||[]).map((x,j)=>j===+k?{...x,r:t.value}:x))}
+  else if(d.aba){const [id,k]=d.aba.split(':');setAbs(id,(abs[id]||[]).map((x,j)=>j===+k?{...x,a:Math.max(0,Math.min(100,+t.value||0))}:x))}
   else if(d.rnote){setRnote(d.rnote,t.value.slice(0,120))}
   else if(d.by){setCase(+d.by,{by:t.value})}
   else if(d.note){setCase(+d.note,{note:t.value.slice(0,120)})}
