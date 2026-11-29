@@ -38,6 +38,21 @@ label.inl{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 .bar i{background:var(--soft);border:1px solid var(--hair)}
 .bar i.d{background:var(--ink);border-color:var(--ink)}
 .bar i.p{background:repeating-linear-gradient(-45deg,transparent 0 4px,color-mix(in srgb,var(--red) 35%,transparent) 4px 6px);border:2px solid var(--red)}
+/* held: opgepakt van verwacht */
+.hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-top:28px}
+.hn>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 18px}
+#hDone{font-stretch:125%;font-weight:800;font-size:clamp(110px,19vw,230px);line-height:.8;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hof{font-stretch:125%;font-weight:800;font-size:clamp(40px,7vw,88px);line-height:1;color:var(--mute);font-variant-numeric:tabular-nums}
+.hof span{color:var(--ink)}
+.hn small,.hs small{display:block;font-size:16px;font-weight:600;color:var(--mute);margin-top:14px}.hn small b{color:var(--ink)}
+.hs{text-align:right}
+#hPct{display:block;font-stretch:125%;font-weight:800;font-size:clamp(44px,6vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.hero+.bar{margin-top:24px;height:64px}
+.bar i{position:relative}
+.bar i.end::after{content:'';position:absolute;right:-5px;top:-10px;bottom:-10px;width:4px;background:var(--ink)}
+.barlab{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;margin-top:12px;font-size:14px;font-weight:700}
+.barlab span{text-align:right;white-space:nowrap}.barlab span.m{color:var(--mute);font-weight:600}
+@media(max-width:600px){.hs{text-align:left}.hero+.bar{height:44px}}
 .kpi{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end}
 .k span{display:block;font-stretch:125%;font-weight:800;font-size:clamp(56px,9vw,120px);line-height:.85;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .k small{display:block;font-size:15px;font-weight:600;color:var(--mute);margin-top:10px}
@@ -133,16 +148,15 @@ window.CP_CONFIG={
       <button id="prev" aria-label="Vorige maand">‹</button><b id="mlabel"></b><button id="next" aria-label="Volgende maand">›</button>
     </div>
   </div>
-  <div class="sum">
-    <div class="kpi">
-      <div class="k"><span id="kT">–</span><small>doel</small></div>
-      <div class="k"><span id="kV">–</span><small>verwacht</small></div>
-      <div class="k t" id="kTw"><span id="kS">–</span><small>tekort door afwezigheid</small></div>
-    </div>
-    <div><div class="bar" id="bar" style="--n:28"></div>
-      <div class="legend"><span><i class="d"></i>gedaan</span><span><i></i>nog te doen</span><span><i class="x"></i>extra uit tekort</span><span><i class="p"></i>tekort</span></div>
-      <div class="facts" id="facts"></div><p class="tsub" id="tsub"></p></div>
+  <div class="hero">
+    <div class="hn"><div><span id="hDone">0</span><span class="hof">van <span id="hExp">–</span></span></div><small>cases opgepakt, van de <b id="hExp2">–</b> die we verwachten te halen</small></div>
+    <div class="hs"><span id="hPct">0%</span><small id="hLeft"></small></div>
   </div>
+  <div class="bar" id="bar" style="--n:28"></div>
+  <div class="barlab" id="barlab"></div>
+  <div class="legend"><span><i class="d"></i>opgepakt</span><span><i class="x"></i>opgepakt extra uit tekort</span><span><i></i>nog te gaan</span><span><i class="p"></i>tekort door afwezigheid</span></div>
+  <p class="tsub" id="tsub"></p>
+  <div class="facts" id="facts"></div>
   <div id="warn"></div>
   <div class="who">
     <label class="inl">Wie ben jij? <select id="me"></select></label>
@@ -224,18 +238,21 @@ function render(){
   const c=calc(),ms=team.members;
   const [y,mm]=month.split('-');
   $('mlabel').textContent=MN[+mm-1]+' '+y;
-  $('kT').textContent=c.T;$('kV').textContent=c.expected;$('kS').textContent=c.short;
-  $('kTw').classList.toggle('z',!c.short);
+  const E=c.T-c.P,pctDone=E?Math.round(100*c.doneTot/E):0,left=Math.max(0,E-c.doneTot);
+  $('hDone').textContent=c.doneTot;$('hExp').textContent=E;$('hExp2').textContent=E;
+  $('hPct').textContent=pctDone+'%';
+  $('hLeft').textContent=left?`nog ${left} te gaan tot verwacht`:(c.doneTot>E?`verwachting gehaald, ${c.doneTot-E} erboven`:c.doneTot?'verwachting gehaald':'');
   const bar=$('bar');bar.style.setProperty('--n',Math.max(1,c.T));
-  const nNorm=Math.min(c.doneTot-c.extraTot,c.T-c.P),nGrey=Math.max(0,c.T-c.P-nNorm),nX=Math.min(c.extraTot,c.P);
-  const cells=[...Array(nNorm).fill('d'),...Array(nGrey).fill(''),...Array(nX).fill('x'),...Array(Math.max(0,c.T-nNorm-nGrey-nX)).fill('p')];
-  bar.innerHTML=cells.map(k=>`<i class="${k}"></i>`).join('');
+  const nD=Math.min(c.doneTot,c.T),nX=Math.min(c.extraTot,nD);
+  bar.innerHTML=Array.from({length:c.T},(_,k)=>{let cl=k<nD?(k>=nD-nX?'x':'d'):k<E?'':'p';if(k===E-1&&E<c.T)cl+=' end';return `<i class="${cl}"></i>`}).join('');
+  const bl=$('barlab');bl.style.setProperty('--n',Math.max(1,c.T));
+  bl.innerHTML=E<c.T?`<span style="grid-column:1/span ${Math.max(1,E)}">verwacht ${E}</span><span class="m" style="grid-column:span ${c.T-E}">doel ${c.T}</span>`:`<span style="grid-column:1/span ${c.T}">verwacht ${c.T} (= doel)</span>`;
   const lostTxt=ms.map((m,i)=>{if(!c.lost[i])return'';const rs=[...new Set((abs[m.id]||[]).map(x=>x.r).filter(Boolean))].join(', ');return `${esc(m.name)} ${c.lost[i]}${rs?` (${esc(rs)})`:''}`}).filter(Boolean).join(' · ');
   const exTxt=ms.map((m,i)=>c.extra[i]?`${esc(m.name)} ${c.extra[i]}`:'').filter(Boolean).join(' · ');
   $('tsub').innerHTML=c.P
-    ?`Door afwezigheid niet op te pakken: <b>${c.P}</b>${lostTxt?` — ${lostTxt}`:''}.${c.extraTot?`<br>Extra opgepakt uit het tekort: <b>${c.extraTot}</b> — ${exTxt}.`:' Nog niemand heeft extra opgepakt.'}`
-    :'Niemand afwezig: geen tekort.';
-  $('facts').innerHTML=`<span><b>${c.doneTot}</b> van <b>${c.T}</b> opgepakt</span><span><b>${sum(c.nog)}</b> nog binnen de aandelen</span><span><b>${c.avn}</b> van ${ms.length} beschikbaar</span><span>capaciteit <b>${fmt(c.W)}</b> FTE</span>`;
+    ?`Doel <b>${c.T}</b> · tekort door afwezigheid <b>${c.P}</b>${lostTxt?` (${lostTxt})`:''}.<br>${c.extraTot?`Extra opgepakt uit het tekort: <b>${c.extraTot}</b> (${exTxt}) — ${c.short?`nog <b>${c.short}</b> tekort`:'tekort helemaal ingehaald'}.`:'Nog niemand heeft extra uit het tekort opgepakt.'}`
+    :`Doel <b>${c.T}</b> · niemand afwezig, geen tekort.`;
+  $('facts').innerHTML=`<span><b>${sum(c.nog)}</b> nog binnen de eigen aandelen</span><span><b>${c.avn}</b> van ${ms.length} beschikbaar</span><span>capaciteit <b>${fmt(c.W)}</b> FTE</span>`;
   let w='';
   if(!c.W&&c.T)w+=`<div class="warn"><b>Niemand beschikbaar.</b> Zet bij minstens één medewerker beschikbaarheid aan om de cases te verdelen.</div>`;
   if(c.unassigned)w+=`<div class="warn">${c.unassigned} afgevinkte case${c.unassigned>1?'s':''} zonder naam: ze tellen mee in het totaal, maar niet bij een medewerker.</div>`;
