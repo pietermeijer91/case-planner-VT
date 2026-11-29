@@ -97,9 +97,9 @@ body.locked>.band:not(#login){display:none}
 <script>
 /* Supabase-instellingen: Project Settings -> API. Leeg laten = opslaan via Claude of alleen in deze browser. */
 window.CP_CONFIG={
-  supabaseUrl:'',      // bijv. 'https://abcdefgh.supabase.co'
-  supabaseAnonKey:'',  // de 'anon public' sleutel
-  teamEmail:''         // e-mailadres van het gedeelde teamaccount, bijv. 'team@casesplanner.nl'
+  supabaseUrl:'https://pbceakpdfjubsiwdraib.supabase.co',      // bijv. 'https://abcdefgh.supabase.co'
+  supabaseAnonKey:'sb_publishable_i8uDA1Q14IEA6VLq4i7sQg_9oaS-us1',  // de 'anon public' of 'publishable' sleutel
+  teamEmail:'team@casesplanner.nl'         // e-mailadres van het gedeelde teamaccount, bijv. 'team@casesplanner.nl'
 };
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -346,7 +346,7 @@ function sbAdapter(sb){
   };
 }
 async function supabaseLogin(){
-  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
   const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
   let {data:{session}}=await sb.auth.getSession();
   if(!session){
