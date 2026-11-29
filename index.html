@@ -79,8 +79,10 @@ td.dx{font-weight:700}td.dx.min{color:var(--red)}td.dx.plus{color:var(--ink)}
 .frp{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:32px}
 .frp input{width:20px;height:20px;accent-color:var(--red)}
 .avp{font-weight:700;font-variant-numeric:tabular-nums}.avp.part{color:var(--red)}
-.abl{display:grid;gap:6px;justify-items:start;min-width:max-content}.abr{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}.abr select{width:auto;padding:0 6px}
-@media(max-width:1180px){.abr{flex-wrap:wrap}.abl{min-width:0}.abr select{max-width:100%}}
+.abl{display:grid;gap:6px;justify-items:start;width:100%}.avl{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}.avl .lnk{min-height:32px}.abl .rn{width:100%;max-width:26em;min-width:0}.share.lost{color:var(--red);font-weight:700}#tbl th.num{width:1%;white-space:normal;line-height:1.25}#tbl td.num{white-space:nowrap}#tbl th:first-child{width:15%}
+.abr .nw{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.nwr{white-space:nowrap}
+.abr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.abr select{width:auto;max-width:100%;padding:0 6px}
+
 .tag{font-size:12px;font-weight:700;border:1px solid currentColor;padding:1px 6px;justify-self:start}
 .facts{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:12px;color:var(--mute)}
 .facts b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -176,7 +178,7 @@ window.CP_CONFIG={
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2 class="rule">Beschikbaarheid en verdeling</h2>
   <p class="note">Aandeel = doel × FTE ÷ totale FTE, naar rato van je beschikbaarheid. Wat afwezigen niet kunnen doen, wordt niet herverdeeld maar telt als tekort. Doe je meer cases dan je aandeel, dan tellen die automatisch als extra uit het tekort.</p>
-  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Medewerker</th><th class="num">FTE</th><th>Beschikbaar</th><th>Afwezigheid</th><th>Toelichting</th><th class="num">Door afwezigheid</th><th class="num">Aandeel</th><th class="num">Gedaan</th><th class="num">Extra uit tekort</th><th class="num">Nog</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Medewerker</th><th>Beschikbaarheid en afwezigheid</th><th class="num">Aandeel</th><th class="num">Gedaan</th><th class="num">Extra uit tekort</th><th class="num">Nog</th></tr></thead><tbody id="rows"></tbody></table></div>
   <details id="edit"><summary>Team bewerken (namen en FTE)</summary><div id="edrows"></div><p><button id="add" class="w">Medewerker toevoegen</button></p></details>
 </div></section>
 
@@ -273,14 +275,13 @@ function render(){
   $('target').value=c.T;
   $('rows').innerHTML=ms.map((m,i)=>{
     const p=pct(m.id),it=abs[m.id]||[],over=absSum(m.id)>100;
-    return `<tr class="${c.w[i]?'':'off'}"><td><b>${esc(m.name)}</b></td><td class="num">${fmt(+m.fte||0)}<div class="share">${Math.round((+m.fte||0)*36)} uur</div></td>
-    <td><span class="avp${p<100?' part':''}">${p}%</span><div class="share">${p>=100?'volledig':p<=0?'hele maand afwezig':(100-p)+'% afwezig'}</div></td>
-    <td><div class="abl">${it.map((x,k)=>`<div class="abr"><select class="w" id="ar-${m.id}-${k}" data-abr="${m.id}:${k}" aria-label="Reden ${k+1} ${esc(m.name)}"><option value="">Kies reden</option>${REASONS.map(r=>`<option${r===x.r?' selected':''}>${r}</option>`).join('')}</select><select class="w" id="aa-${m.id}-${k}" data-aba="${m.id}:${k}" aria-label="Percentage afwezig ${k+1} ${esc(m.name)}">${[...new Set([...APCT,x.a])].sort((u,v)=>u-v).map(v=>`<option value="${v}"${v===x.a?' selected':''}>${v}% afwezig</option>`).join('')}</select><button class="lnk w" data-delab="${m.id}:${k}" aria-label="Verwijder regel ${k+1} ${esc(m.name)}">✕</button></div>`).join('')}
+    return `<tr class="${c.w[i]?'':'off'}"><td><b>${esc(m.name)}</b><div class="share nwr">${fmt(+m.fte||0)} FTE · ${Math.round((+m.fte||0)*36)} uur</div></td>
+    <td><div class="abl"><div class="avl"><span class="avp${p<100?' part':''}">${p}% beschikbaar</span>${p<100?`<span class="share">${p<=0?'hele maand afwezig':(100-p)+'% afwezig'}</span>`:''}${!it.length?`<button class="lnk w" data-addab="${m.id}">+ afwezigheid</button>`:''}</div>
+      ${it.map((x,k)=>`<div class="abr"><select class="w" id="ar-${m.id}-${k}" data-abr="${m.id}:${k}" aria-label="Reden ${k+1} ${esc(m.name)}"><option value="">Kies reden</option>${REASONS.map(r=>`<option${r===x.r?' selected':''}>${r}</option>`).join('')}</select><span class="nw"><select class="w" id="aa-${m.id}-${k}" data-aba="${m.id}:${k}" aria-label="Percentage afwezig ${k+1} ${esc(m.name)}">${[...new Set([...APCT,x.a])].sort((u,v)=>u-v).map(v=>`<option value="${v}"${v===x.a?' selected':''}>${v}% afwezig</option>`).join('')}</select><button class="lnk w" data-delab="${m.id}:${k}" aria-label="Verwijder regel ${k+1} ${esc(m.name)}">✕</button></span></div>`).join('')}
       ${over?`<div class="share" style="color:var(--red)">Samen meer dan 100%; telt als hele maand afwezig.</div>`:''}
-      ${absSum(m.id)<100?`<button class="lnk w" data-addab="${m.id}">+ afwezigheid</button>`:''}</div></td>
-    <td>${it.length?`<input type="text" class="w rn" id="rn-${m.id}" data-rnote="${m.id}" maxlength="120" placeholder="Bijv. week 47 en 48" value="${esc(rnote[m.id])}" aria-label="Toelichting afwezigheid ${esc(m.name)}">`:''}</td>
-    <td class="num dx${c.lost[i]?' min':''}">${c.lost[i]?`−${c.lost[i]}<div class="share">niet op te pakken</div>`:''}</td>
-    <td class="num">${c.quota[i]}<div class="share">${fmt(c.raw[i])}</div></td><td class="num">${c.done[i]}</td>
+      ${it.length?`<input type="text" class="w rn" id="rn-${m.id}" data-rnote="${m.id}" maxlength="120" placeholder="Toelichting, bijv. week 47 en 48" value="${esc(rnote[m.id])}" aria-label="Toelichting afwezigheid ${esc(m.name)}">`:''}
+      ${it.length&&absSum(m.id)<100?`<button class="lnk w" data-addab="${m.id}">+ afwezigheid</button>`:''}</div></td>
+    <td class="num">${c.quota[i]}<div class="share">${fmt(c.raw[i])}</div>${c.lost[i]?`<div class="share lost">−${c.lost[i]} door afwezigheid</div>`:''}</td><td class="num">${c.done[i]}</td>
     <td class="num ex">${c.extra[i]?`+${c.extra[i]}`:''}</td><td class="num nog${c.nog[i]?'':' z'}">${c.nog[i]}</td></tr>`}).join('');
   const opts=by=>`<option value="">Door wie?</option>`+ms.map(m=>`<option value="${m.id}"${m.id===by?' selected':''}>${esc(m.name)}</option>`).join('');
   $('cases').innerHTML=Array.from({length:c.T},(_,k)=>{const n=k+1,cs=cases[n]||{};
