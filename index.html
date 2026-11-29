@@ -46,7 +46,12 @@ label.inl{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 .hof span{color:var(--ink)}
 .hn small,.hs small{display:block;font-size:16px;font-weight:600;color:var(--mute);margin-top:14px}.hn small b{color:var(--ink)}
 .hs{text-align:right}
-#hPct{display:block;font-stretch:125%;font-weight:800;font-size:clamp(44px,6vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.hs{display:grid;grid-template-columns:auto auto auto;gap:6px 18px;align-items:baseline}
+.hs .l{font-size:16px;font-weight:600;color:var(--mute);text-align:left}.hs .l b{display:block;font-stretch:125%;font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1;color:var(--ink)}
+.hs .p{font-stretch:125%;font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1;font-variant-numeric:tabular-nums;text-align:right}
+.hs .r{font-size:15px;color:var(--mute);text-align:right;white-space:nowrap}
+.hs .goal .p,.hs .goal b{color:var(--ink)}.hs>div{display:contents}
+.hs>div.sep{display:block;grid-column:1/-1;border-top:2px solid var(--hair);margin:2px 0}
 .hero+.bar{margin-top:24px;height:64px}
 .bar i{position:relative}
 .bar i.end::after{content:'';position:absolute;right:-5px;top:-10px;bottom:-10px;width:4px;background:var(--ink)}
@@ -150,7 +155,7 @@ window.CP_CONFIG={
   </div>
   <div class="hero">
     <div class="hn"><div><span id="hDone">0</span><span class="hof">van <span id="hExp">–</span></span></div><small>cases opgepakt, van de <b id="hExp2">–</b> die we verwachten te halen</small></div>
-    <div class="hs"><span id="hPct">0%</span><small id="hLeft"></small></div>
+    <div class="hs" id="hs"></div>
   </div>
   <div class="bar" id="bar" style="--n:28"></div>
   <div class="barlab" id="barlab"></div>
@@ -240,13 +245,14 @@ function render(){
   $('mlabel').textContent=MN[+mm-1]+' '+y;
   const E=c.T-c.P,pctDone=E?Math.round(100*c.doneTot/E):0,left=Math.max(0,E-c.doneTot);
   $('hDone').textContent=c.doneTot;$('hExp').textContent=E;$('hExp2').textContent=E;
-  $('hPct').textContent=pctDone+'%';
-  $('hLeft').textContent=left?`nog ${left} te gaan tot verwacht`:(c.doneTot>E?`verwachting gehaald, ${c.doneTot-E} erboven`:c.doneTot?'verwachting gehaald':'');
+  const pctGoal=c.T?Math.round(100*c.doneTot/c.T):0,leftGoal=Math.max(0,c.T-c.doneTot);
+  $('hs').innerHTML=(E<c.T?`<div><span class="l">verwacht<b>${E}</b></span><span class="p">${pctDone}%</span><span class="r">${left?`nog ${left}`:c.doneTot>E?`gehaald, +${c.doneTot-E}`:'gehaald'}</span></div><div class="sep"></div>`:'')
+    +`<div class="goal"><span class="l">doel<b>${c.T}</b></span><span class="p">${pctGoal}%</span><span class="r">${leftGoal?`nog ${leftGoal}`:'gehaald'}</span></div>`;
   const bar=$('bar');bar.style.setProperty('--n',Math.max(1,c.T));
   const nD=Math.min(c.doneTot,c.T),nX=Math.min(c.extraTot,nD);
   bar.innerHTML=Array.from({length:c.T},(_,k)=>{let cl=k<nD?(k>=nD-nX?'x':'d'):k<E?'':'p';if(k===E-1&&E<c.T)cl+=' end';return `<i class="${cl}"></i>`}).join('');
   const bl=$('barlab');bl.style.setProperty('--n',Math.max(1,c.T));
-  bl.innerHTML=E<c.T?`<span style="grid-column:1/span ${Math.max(1,E)}">verwacht ${E}</span><span class="m" style="grid-column:span ${c.T-E}">doel ${c.T}</span>`:`<span style="grid-column:1/span ${c.T}">verwacht ${c.T} (= doel)</span>`;
+  bl.innerHTML=E<c.T?`<span style="grid-column:1/span ${Math.max(1,E)}">verwacht ${E}</span><span style="grid-column:span ${c.T-E}">doel ${c.T}</span>`:`<span style="grid-column:1/span ${c.T}">verwacht ${c.T} (= doel)</span>`;
   const lostTxt=ms.map((m,i)=>{if(!c.lost[i])return'';const rs=[...new Set((abs[m.id]||[]).map(x=>x.r).filter(Boolean))].join(', ');return `${esc(m.name)} ${c.lost[i]}${rs?` (${esc(rs)})`:''}`}).filter(Boolean).join(' · ');
   const exTxt=ms.map((m,i)=>c.extra[i]?`${esc(m.name)} ${c.extra[i]}`:'').filter(Boolean).join(' · ');
   $('tsub').innerHTML=c.P
