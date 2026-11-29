@@ -164,7 +164,7 @@ const curMonth=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const shift=(m,n)=>{let[y,mm]=m.split('-').map(Number);mm+=n;while(mm>12){mm-=12;y++}while(mm<1){mm+=12;y--}return y+'-'+String(mm).padStart(2,'0')};
 
 let team=structuredClone(DEF),avail={},cases={},month=curMonth(),db=null,local=null,ro=false;
-let me=ls.get('cp-me')||'',unA=null,unC=null;
+let roMsg='',me=ls.get('cp-me')||'',unA=null,unC=null;
 const q={};
 const $=id=>document.getElementById(id);
 const target=()=>team.targets?.[month]??team.defaultTarget??28;
@@ -248,7 +248,7 @@ function render(){
   if(c.noRecip)w+=`<div class="warn"><b>Niemand is volledig beschikbaar.</b> De cases van afwezigen zijn daarom verdeeld over iedereen die deels beschikbaar is.</div>`;
   if(c.unassigned)w+=`<div class="warn">${c.unassigned} afgevinkte case${c.unassigned>1?'s':''} zonder naam: ze tellen mee in het totaal, maar niet bij een medewerker.</div>`;
   if(local)w+=`<div class="warn">Opslaan lukt nu alleen in deze browser; je collega's zien je wijzigingen niet.</div>`;
-  if(ro)w+=`<div class="warn">Je kunt dit bord bekijken maar niet wijzigen.</div>`;
+  if(ro)w+=`<div class="warn">Je kunt dit bord bekijken maar niet wijzigen.${roMsg?` <span class="note">(Supabase: ${esc(roMsg)})</span>`:''}</div>`;
   $('warn').innerHTML=w;
   $('me').innerHTML=`<option value="">Kies je naam</option>`+ms.map(m=>`<option value="${m.id}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('');
   $('target').value=c.T;
@@ -281,7 +281,7 @@ function status(t){$('status').textContent=t}
 function write(path,body){
   if(local){const [col,id]=path.split('/');local[col]=local[col]||{};local[col][id]=body;ls.set('cp-local',local);return}
   q[path]=(q[path]||Promise.resolve()).then(()=>db.doc(path).set(body)).then(()=>status('Opgeslagen')).catch(e=>{
-    if(e&&e.code==='invalid_argument'){ro=true;render()}else{console.error(e);status('Opslaan mislukt: '+(e&&e.message||'probeer het opnieuw'))}
+    if(e&&e.code==='invalid_argument'){ro=true;roMsg=e.message||'';render()}else{console.error(e);status('Opslaan mislukt: '+(e&&e.message||'probeer het opnieuw'))}
   });
 }
 const saveTeam=()=>write('team/main',structuredClone(team));
