@@ -1,4 +1,4 @@
-# Casesplanner
+# Case planner
 
 Bord om de maandelijkse cases van het team te verdelen naar FTE en beschikbaarheid, met een teller voor cases die door afwezigheid naar collega's gaan.
 
